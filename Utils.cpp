@@ -245,6 +245,13 @@ int SetQuotaProjectId(const std::string& path, long projectId) {
     fsx.fsx_projid = projectId;
     ret = ioctl(fd, FS_IOC_FSSETXATTR, &fsx);
     if (ret == -1) {
+        if (errno == EOPNOTSUPP) {
+            // The filesystem was formatted without project quota. The ID is only
+            // needed for storage accounting, so don't fail here. Otherwise apps
+            // don't get their directories on external storage.
+            LOG(WARNING) << "No project quota support, can't set project id on " << path;
+            return 0;
+        }
         PLOG(ERROR) << "Failed to set project id on " << path;
         return ret;
     }
